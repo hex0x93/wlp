@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+
+
+from ctypes import CDLL
+
+CDLL("libgtk4-layer-shell.so")
+import subprocess
+import os
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gtk4LayerShell", "1.0")
+from gi.repository import Gtk, Gdk
+from gi.repository import Gtk4LayerShell as LayerShell
+
+
+DATA_DIR = "/usr/share/wlp"
+CONFIG_DIR = os.path.expanduser("~/.config/wlp")
+
+
+def get_css_path():
+    user_css = os.path.expanduser("~/.config/wlp/style.css")
+    if os.path.exists(user_css):
+        return user_css
+
+    system_css = "/usr/share/wlp/wlp.css"
+    if os.path.exists(system_css):
+        return system_css
+
+    return os.path.join(os.path.dirname(__file__), "wlp.css")
+
+
+class PowerMenu(Gtk.Window):
+    def __init__(self, app):
+        super().__init__(application=app)
+        self.set_title("Wlp - Powermenu")
+
+        self.load_css()
+
+        LayerShell.init_for_window(self)
+        LayerShell.set_keyboard_mode(self, LayerShell.KeyboardMode.ON_DEMAND)
+        LayerShell.set_layer(self, LayerShell.Layer.OVERLAY)
+        LayerShell.set_anchor(self, LayerShell.Edge.TOP, True)
+
+        self.set_default_size(600, 400)
+
+        self.container = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.container.set_vexpand(True)
+        self.container.set_valign(Gtk.Align.CENTER)
+        self.container.add_css_class("main-container")
+        self.set_child(self.container)
+
+        self.top_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        self.top_row.add_css_class("top-row")
+        self.top_row.set_halign(Gtk.Align.CENTER)
+
+        self.bottom_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        self.bottom_row.add_css_class("bottom-row")
+        self.bottom_row.set_halign(Gtk.Align.CENTER)
+
+        self.container.append(self.top_row)
+        self.container.append(self.bottom_row)
+
+        buttons = [
+            ("󰍃\nLogout", "terminate-session"),
+            ("\nSession Lock", "lock-session"),
+            ("\nReboot", "reboot"),
+            ("󰒲\nHibernate", "hibernate"),
+            ("\nShutdown", "poweroff"),
+        ]
+
+        top_items = buttons[:3]
+        for text, cmd in top_items:
+            label = Gtk.Label(label=text)
+            label.set_justify(Gtk.Justification.CENTER)
+            label.set_halign(Gtk.Align.CENTER)
+
+            btn = Gtk.Button()
+            btn.set_size_request(120, 120)
+            btn.set_child(label)
+            btn.connect("clicked", self.on_button_clicked, cmd)
+            self.top_row.append(btn)
+
+        bottom_items = buttons[3:]
+        for text, cmd in bottom_items:
+            label = Gtk.Label(label=text)
+            label.set_justify(Gtk.Justification.CENTER)
+            label.set_halign(Gtk.Align.CENTER)
+
+            btn = Gtk.Button()
+            btn.set_size_request(120, 120)
+            btn.set_child(label)
+            btn.connect("clicked", self.on_button_clicked, cmd)
+            self.bottom_row.append(btn)
+
+        controller = Gtk.EventControllerKey.new()
+        controller.connect("key-pressed", self.on_escape)
+        self.add_controller(controller)
+
+    def on_button_clicked(self, _widget, cmd):
+        if cmd == "terminate-session":
+            subprocess.run(
+                ["loginctl", "terminate-session", os.environ.get("XDG_SESSION_ID", "")]
+            )
+        elif cmd == "lock-session":
+            subprocess.run(["loginctl", "lock-session"])
+        elif cmd == "reboot":
+            subprocess.run(["systemctl", "reboot"])
+        elif cmd == "hibernate":
+            subprocess.run(["systemctl", "hibernate"])
+        else:
+            subprocess.run(["systemctl", "poweroff"])
+
+    def on_escape(self, controller, keyval, keycode, state):
+        print(f"Taste gedrückt: {keyval}")  # Debug
+        if keyval == Gdk.KEY_Escape:
+            print("Escape erkannt")
+            self.close()
+            return True
+        return False
+
+    def load_css(self):
+        css_path = get_css_path()
+        if not os.path.exists(css_path):
+            return
+
+        css_provider = Gtk.CssProvider()
+        css_provider.load_from_path(css_path)
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(),
+            css_provider,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1000,
+        )
+
+
+class PMApp(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="tech.hex0x.wlp")
+
+    def do_activate(self):
+        win = PowerMenu(self)
+        win.present()
+
+
+app = PMApp()
+app.run()

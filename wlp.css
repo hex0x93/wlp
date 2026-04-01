@@ -1,0 +1,36 @@
+/* Wlp - Dark Theme (Standard) */
+
+window {
+  background-color: #1e1e1e;
+}
+
+.top-row button,
+.bottom-row button {
+  background-color: #2d2d2d;
+  color: #e0e0e0;
+  font-size: 14px;
+  font-weight: normal;
+  border: none;
+  border-radius: 12px;
+  margin: 8px;
+  padding: 12px;
+  transition: all 0.2s ease;
+}
+
+.top-row button:hover,
+.bottom-row button:hover {
+  background-color: #3d3d3d;
+  color: #ffffff;
+}
+
+.top-row button:active,
+.bottom-row button:active {
+  background-color: #1d1d1d;
+}
+
+.bottom-row button:last-child {
+  background-color: #3a2a2a;
+}
+.bottom-row button:last-child:hover {
+  background-color: #4a3a3a;
+}
