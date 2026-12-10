@@ -37,4 +37,4 @@ Tested on Arch Linux with [MangoWM](https://mangowm.github.io/)
 
 **Gtk4 as well as Gtk4LayerShell are available in most distros**
 
-This is my first real project, did it because I wanted a powermenu for MangoWm and also to improve my Python knowledge.
+This is my first real project, did it because I wanted a powermenu for MangoWM and also to improve my Python knowledge.
